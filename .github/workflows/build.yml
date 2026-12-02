@@ -1,0 +1,63 @@
+name: build
+
+on:
+  push:
+    branches: [main]
+    tags: ["v*"]
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  windows:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build (MSVC, static runtime)
+        run: |
+          cmake -S windows -B windows/build -A x64
+          cmake --build windows/build --config Release
+      - name: Render test (WARP software rasterizer)
+        shell: pwsh
+        run: |
+          $p = Start-Process -FilePath windows/build/Release/RainGlass.exe `
+               -ArgumentList '--render-test','tests/test-desktop.png','render-windows.png','--seconds','8','--warp' `
+               -Wait -PassThru
+          Get-Content "$env:APPDATA/RainGlass/RainGlass.log" -ErrorAction SilentlyContinue
+          if ($p.ExitCode -ne 0) { throw "render test failed: $($p.ExitCode)" }
+      - uses: actions/upload-artifact@v4
+        with:
+          name: RainGlass-windows
+          path: windows/build/Release/RainGlass.exe
+      - uses: actions/upload-artifact@v4
+        with:
+          name: render-windows
+          path: render-windows.png
+
+  macos:
+    runs-on: macos-14
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build
+        run: ./macos/build.sh
+      - name: Zip
+        run: cd macos/build && ditto -c -k --keepParent "Rain Glass.app" RainGlass-macOS.zip
+      - uses: actions/upload-artifact@v4
+        with:
+          name: RainGlass-macos
+          path: macos/build/RainGlass-macOS.zip
+
+  release:
+    if: startsWith(github.ref, 'refs/tags/v')
+    needs: [windows, macos]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+      - name: Publish release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          cd RainGlass-windows && zip ../RainGlass-Windows.zip RainGlass.exe && cd ..
+          gh release create "${GITHUB_REF_NAME}" RainGlass-Windows.zip RainGlass-macos/RainGlass-macOS.zip \
+            --repo "${GITHUB_REPOSITORY}" --title "Rain Glass ${GITHUB_REF_NAME}" --generate-notes

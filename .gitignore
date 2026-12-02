@@ -1,0 +1,10 @@
+# build output
+macos/build/
+windows/build/
+*.app
+.DS_Store
+
+# local working files (not part of the project)
+/prompt.md
+/image.png
+/*.mp4

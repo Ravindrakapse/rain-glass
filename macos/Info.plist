@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+    <key>CFBundleName</key>
+    <string>Rain Glass</string>
+    <key>CFBundleDisplayName</key>
+    <string>Rain Glass</string>
+    <key>CFBundleIdentifier</key>
+    <string>local.rainglass.RainGlass</string>
+    <key>CFBundleExecutable</key>
+    <string>RainGlass</string>
+    <key>CFBundlePackageType</key>
+    <string>APPL</string>
+    <key>CFBundleShortVersionString</key>
+    <string>1.0</string>
+    <key>CFBundleVersion</key>
+    <string>1</string>
+    <key>LSMinimumSystemVersion</key>
+    <string>14.0</string>
+    <key>LSUIElement</key>
+    <true/>
+    <key>NSHighResolutionCapable</key>
+    <true/>
+    <key>NSScreenCaptureUsageDescription</key>
+    <string>Rain Glass shows your screen through a rain-covered pane of glass. The image is only drawn back to your display; nothing is saved or sent anywhere.</string>
+</dict>
+</plist>
