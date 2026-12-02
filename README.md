@@ -35,8 +35,8 @@ Ready-made builds are on the [Releases](../../releases) page:
 | **macOS 14+** (Apple Silicon or Intel) | `RainGlass-macOS.zip` → unzip, move **Rain Glass.app** to Applications |
 | **Windows 10 (2004+) / 11** | `RainGlass-Windows.zip` → unzip and run **RainGlass.exe** (single file, nothing to install) |
 
-Neither build is signed by a registered developer, so the first launch needs one extra click:
-- **macOS:** right-click the app → **Open** → **Open**.
+Neither build is signed by a registered developer, so the first launch needs one extra step:
+- **macOS:** open the app once; macOS blocks it. Then go to **System Settings → Privacy & Security**, scroll down and click **Open Anyway**. Or run `xattr -dr com.apple.quarantine "/Applications/Rain Glass.app"` in Terminal.
 - **Windows:** SmartScreen → **More info** → **Run anyway**.
 
 You can also build either app yourself (see [Build from source](#build-from-source)).
