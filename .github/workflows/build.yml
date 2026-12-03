@@ -46,9 +46,50 @@ jobs:
           name: RainGlass-macos
           path: macos/build/RainGlass-macOS.zip
 
+  linux:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install GNOME Shell (headless)
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq gnome-shell dbus-x11 > /dev/null
+          gnome-shell --version
+      - name: Package extension
+        run: |
+          mkdir -p dist
+          gnome-extensions pack linux/rain-glass@ravindrakapse.github.io --force --out-dir dist \
+            --extra-source=simulation.js --extra-source=rainEffect.js --extra-source=sound.js --extra-source=sounds
+          ls -la dist
+      - name: Self-test in a headless GNOME Shell
+        run: |
+          export XDG_RUNTIME_DIR=$(mktemp -d) && chmod 700 "$XDG_RUNTIME_DIR"
+          gnome-extensions install --force dist/*.shell-extension.zip
+          EXT=~/.local/share/gnome-shell/extensions/rain-glass@ravindrakapse.github.io
+          cp tests/test-desktop.png "$EXT/selftest-desktop.png"
+          dbus-run-session -- bash -c '
+            gsettings set org.gnome.shell disable-user-extensions false
+            gsettings set org.gnome.shell enabled-extensions "[\"rain-glass@ravindrakapse.github.io\"]"
+            RAINGLASS_SELFTEST=$PWD/render-linux.png timeout 60 gnome-shell --headless --wayland --no-x11 \
+              --virtual-monitor 1440x900 > shell.log 2>&1 || true'
+          grep -iE "rain|glass|error|exception|warning" shell.log | head -60 || true
+          grep -q "RAINGLASS SELFTEST OK" shell.log
+          test -s render-linux.png
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: render-linux
+          path: |
+            render-linux.png
+            shell.log
+      - uses: actions/upload-artifact@v4
+        with:
+          name: RainGlass-linux
+          path: dist/*.shell-extension.zip
+
   release:
     if: startsWith(github.ref, 'refs/tags/v')
-    needs: [windows, macos]
+    needs: [windows, macos, linux]
     runs-on: ubuntu-latest
     permissions:
       contents: write
@@ -59,5 +100,6 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           cd RainGlass-windows && zip ../RainGlass-Windows.zip RainGlass.exe && cd ..
-          gh release create "${GITHUB_REF_NAME}" RainGlass-Windows.zip RainGlass-macos/RainGlass-macOS.zip \
+          cp RainGlass-linux/*.shell-extension.zip RainGlass-Linux-GNOME.zip
+          gh release create "${GITHUB_REF_NAME}" RainGlass-Windows.zip RainGlass-macos/RainGlass-macOS.zip RainGlass-Linux-GNOME.zip \
             --repo "${GITHUB_REPOSITORY}" --title "Rain Glass ${GITHUB_REF_NAME}" --generate-notes

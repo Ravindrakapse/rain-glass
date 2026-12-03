@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<schemalist>
+  <schema id="org.gnome.shell.extensions.rain-glass" path="/org/gnome/shell/extensions/rain-glass/">
+    <key name="toggle-rain" type="as">
+      <default><![CDATA[['<Control><Alt>r']]]></default>
+      <summary>Shortcut that turns the rain on and off</summary>
+    </key>
+    <key name="intensity" type="i">
+      <default>1</default>
+      <summary>0 drizzle, 1 rain, 2 downpour</summary>
+    </key>
+    <key name="fog" type="i">
+      <default>2</default>
+      <summary>0 clear, 1 light, 2 medium, 3 heavy</summary>
+    </key>
+    <key name="sound" type="b">
+      <default>false</default>
+      <summary>Play rain and distant thunder</summary>
+    </key>
+    <key name="volume" type="d">
+      <default>0.6</default>
+      <summary>Sound volume (0 to 1)</summary>
+    </key>
+    <key name="smooth" type="b">
+      <default>false</default>
+      <summary>Animate at 60 fps instead of 30</summary>
+    </key>
+  </schema>
+</schemalist>

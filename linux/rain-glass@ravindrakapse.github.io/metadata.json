@@ -1,0 +1,9 @@
+{
+  "uuid": "rain-glass@ravindrakapse.github.io",
+  "name": "Rain Glass",
+  "description": "Press Ctrl+Alt+R and your whole desktop is seen through a rainy window: fogged glass, drops that cling, slide, merge and leave wet streaks, while every app stays usable underneath.",
+  "shell-version": ["45", "46", "47", "48", "49", "50"],
+  "settings-schema": "org.gnome.shell.extensions.rain-glass",
+  "url": "https://github.com/Ravindrakapse/rain-glass",
+  "version-name": "1.1.0"
+}
