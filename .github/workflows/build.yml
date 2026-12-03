@@ -70,11 +70,16 @@ jobs:
           dbus-run-session -- bash -c '
             gsettings set org.gnome.shell disable-user-extensions false
             gsettings set org.gnome.shell enabled-extensions "[\"rain-glass@ravindrakapse.github.io\"]"
-            RAINGLASS_SELFTEST=$PWD/render-linux.png timeout 60 gnome-shell --headless --wayland --no-x11 \
-              --virtual-monitor 1440x900 > shell.log 2>&1 || true'
-          grep -iE "rain|glass|error|exception|warning" shell.log | head -60 || true
-          grep -q "RAINGLASS SELFTEST OK" shell.log
-          test -s render-linux.png
+            RAINGLASS_SELFTEST=$PWD/render-linux.png gnome-shell --headless --wayland --no-x11 \
+              --virtual-monitor 1440x900 > shell.log 2>&1 &
+            SHELL_PID=$!
+            # no GPU here, so GNOME renders in software: give it time, stop once the screenshot is saved
+            for i in $(seq 1 180); do [ -f render-linux.png.done ] && break; sleep 1; done
+            sleep 1; kill $SHELL_PID 2>/dev/null || true; wait $SHELL_PID 2>/dev/null || true'
+          grep -iE "rain|glass|error|exception" shell.log | head -60 || true
+          cat render-linux.png.done
+          grep -q "RAINGLASS SELFTEST OK" render-linux.png.done
+          python3 -c "import zlib,struct,sys; d=open('render-linux.png','rb').read(); assert d.endswith(b'IEND\\xaeB\\x60\\x82'), 'truncated png'; print('png complete', len(d))"
       - uses: actions/upload-artifact@v4
         if: always()
         with:

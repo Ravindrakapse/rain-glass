@@ -222,14 +222,20 @@ export default class RainGlassExtension extends Extension {
             GLib.timeout_add_seconds(GLib.PRIORITY_DEFAULT, 12, () => {
                 const shot = new Shell.Screenshot();
                 const stream = Gio.File.new_for_path(path).replace(null, false, Gio.FileCreateFlags.NONE, null);
+                const stats = `drops=${this._sim?.drops.length} streaks=${this._sim?.streaks.length}`;
                 shot.screenshot(false, stream, (s, res) => {
+                    let result;
                     try {
                         s.screenshot_finish(res);
-                        console.log(`RAINGLASS SELFTEST OK drops=${this._sim?.drops.length} streaks=${this._sim?.streaks.length}`);
+                        stream.close(null);
+                        result = `RAINGLASS SELFTEST OK ${stats}`;
                     } catch (e) {
-                        console.log(`RAINGLASS SELFTEST FAILED ${e}`);
+                        result = `RAINGLASS SELFTEST FAILED ${e}`;
                     }
-                    stream.close(null);
+                    // the marker is written only after the PNG is complete
+                    GLib.file_set_contents(`${path}.done`, result);
+                    print(result);
+                    this.stop();
                 });
                 return GLib.SOURCE_REMOVE;
             });

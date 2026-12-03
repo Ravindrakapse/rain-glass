@@ -5,7 +5,7 @@
 <p align="center">
 Press a key and your whole screen becomes a rainy window.<br>
 Your apps stay visible and usable behind fogged glass, with real water drops running down it.<br>
-<b>macOS</b> · <b>Windows</b>
+<b>macOS</b> · <b>Windows</b> · <b>Linux (GNOME)</b>
 </p>
 
 <p align="center">
@@ -34,6 +34,7 @@ Ready-made builds are on the [Releases](../../releases) page:
 |---|---|
 | **macOS 14+** (Apple Silicon or Intel) | `RainGlass-macOS.zip` → unzip, move **Rain Glass.app** to Applications |
 | **Windows 10 (2004+) / 11** | `RainGlass-Windows.zip` → unzip and run **RainGlass.exe** (single file, nothing to install) |
+| **Linux, GNOME 45+** (Ubuntu 24.04+, Fedora 39+, Debian 13+) | `RainGlass-Linux-GNOME.zip` → `gnome-extensions install RainGlass-Linux-GNOME.zip`, log out and back in, then `gnome-extensions enable rain-glass@ravindrakapse.github.io` |
 
 Neither build is signed by a registered developer, so the first launch needs one extra step:
 - **macOS:** open the app once; macOS blocks it. Then go to **System Settings → Privacy & Security**, scroll down and click **Open Anyway**. Or run `xattr -dr com.apple.quarantine "/Applications/Rain Glass.app"` in Terminal.
@@ -43,11 +44,11 @@ You can also build either app yourself (see [Build from source](#build-from-sour
 
 ## Use
 
-| | macOS | Windows |
-|---|---|---|
-| Rain on / off | **⌃⌥R** (Control-Option-R) | **Ctrl+Alt+R** |
-| Settings | cloud icon in the menu bar | rain icon in the tray (double-click toggles) |
-| Other hotkeys | ⌥⌘R, ⌃⌘R, ⌃⌥⌘W, F5 | Ctrl+Alt+W, Ctrl+Shift+R, F9 |
+| | macOS | Windows | Linux (GNOME) |
+|---|---|---|---|
+| Rain on / off | **⌃⌥R** (Control-Option-R) | **Ctrl+Alt+R** | **Ctrl+Alt+R** |
+| Settings | cloud icon in the menu bar | rain icon in the tray (double-click toggles) | rain icon in the top bar |
+| Other hotkeys | ⌥⌘R, ⌃⌘R, ⌃⌥⌘W, F5 | Ctrl+Alt+W, Ctrl+Shift+R, F9 | any: `gsettings set org.gnome.shell.extensions.rain-glass toggle-rain "['<Super>r']"` |
 
 Both menus have the same settings:
 - **Rain:** Drizzle, Rain or Downpour.
@@ -60,6 +61,8 @@ Both menus have the same settings:
 **macOS permission:** the first time you turn the rain on, macOS asks for **Screen Recording** access. Rain Glass needs it to draw your apps behind the glass. The image only goes back to your own display; nothing is saved or sent anywhere. Turn it on under System Settings → Privacy & Security → Screen & System Audio Recording, then reopen the app.
 
 **Windows** needs no permission. The overlay hides itself from screen capture (`WDA_EXCLUDEFROMCAPTURE`), so Rain Glass sees only what's behind it, and screen recorders and screenshots also leave the glass out.
+
+**Linux** needs no permission either. On GNOME, Rain Glass is a Shell extension, so the rain is drawn by the desktop itself, on Wayland and X11, across all monitors.
 
 ## How it works
 
@@ -87,7 +90,12 @@ Both menus have the same settings:
    - Rims darken, a caustic forms in the lower half, and a glint is added.
    - Streaks show the sharp screen through a clear film with a darker meniscus along the edges.
 
-The same simulation and shaders exist twice: Swift + Metal for macOS ([macos/Sources](macos/Sources)) and C++ + Direct3D 11 + HLSL for Windows ([windows/src](windows/src)).
+The same simulation and shaders exist three times: Swift + Metal for macOS ([macos/Sources](macos/Sources)), C++ + Direct3D 11 + HLSL for Windows ([windows/src](windows/src)), and JavaScript + GLSL for Linux ([linux/](linux/rain-glass@ravindrakapse.github.io)).
+
+**Why Linux is an extension, not an app.** On Wayland, which most Linux desktops now use, an ordinary app can't read the screen behind it or float above every window. A GNOME Shell extension runs inside the compositor instead, which has three effects:
+- The rain shader is applied to the desktop as GNOME draws it, so there's no screen capture, no permission prompt and no lag.
+- Input is untouched, because the extension only changes how the desktop is drawn.
+- Wet streaks are kept as segments rather than a texture; that's the one difference from the macOS and Windows versions.
 
 ### Performance
 
@@ -109,6 +117,7 @@ Three things keep the cost down:
 Every look and rain parameter can be changed without rebuilding. Put a JSON file here:
 - macOS: `~/Library/Application Support/RainGlass/tuning.json`
 - Windows: `%APPDATA%\RainGlass\tuning.json`
+- Linux: `~/.config/rain-glass/tuning.json`
 
 It's read each time the rain turns on:
 
@@ -139,6 +148,14 @@ cmake --build windows/build --config Release
 
 To cross-compile from macOS or Linux, run `brew install mingw-w64`, then `./windows/build-mingw.sh`.
 
+**Linux (GNOME)** needs no build step:
+
+```bash
+./linux/install.sh      # copies the extension to ~/.local/share/gnome-shell/extensions
+# log out and back in (Wayland), then:
+gnome-extensions enable rain-glass@ravindrakapse.github.io
+```
+
 **Offline render test.** Both apps can render the effect onto a still image, with no capture and no permissions. CI uses this to check the Windows renderer with the WARP software rasterizer:
 
 ```bash
@@ -151,13 +168,15 @@ RainGlass.exe --render-test tests\test-desktop.png out.png --seconds 15 --warp
 ```
 macos/     Swift + Metal + ScreenCaptureKit app (menu bar)
 windows/   C++17 + Direct3D 11 + Desktop Duplication app (tray)
+linux/     GNOME Shell extension (GJS + GLSL), with install script
 docs/      demo videos and images used in this README
 tests/     test desktop image for the offline renderer
-.github/   CI: builds both apps, runs the Windows render test, publishes releases on v* tags
+.github/   CI: builds all three, runs the Windows render test and a headless GNOME Shell self-test, publishes releases on v* tags
 ```
 
 ## Notes
 
 - **Protected video shows black.** Video that blocks screen capture (Netflix, Apple TV+ and similar) shows black behind the glass, as it would in any screen recorder.
 - **Slight lag.** What you see through the glass is about one frame (≈16–33 ms) behind the real screen. The mouse pointer is always live.
+- **Linux: GNOME only for now.** Other desktops (KDE Plasma, Hyprland, Sway, XFCE) would each need their own plugin; KDE is the most likely next one. Full-screen games and video lose GNOME's direct-scanout optimisation while the rain is on.
 - **Windows status.** The Windows build compiles in CI, and its renderer is checked there in software. The live overlay hasn't been run on Windows hardware yet. Please [open an issue](../../issues) with your `RainGlass.log` if something looks wrong.
